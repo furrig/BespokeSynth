@@ -122,6 +122,11 @@ namespace
       info["visible"] = control->IsShowing();
       if (auto* textEntry = dynamic_cast<TextEntry*>(control))
          info["text"] = std::string(textEntry->GetText());
+      if (auto* grid = dynamic_cast<UIGrid*>(control))
+      {
+         info["cols"] = grid->GetCols();
+         info["rows"] = grid->GetRows();
+      }
       auto options = GetControlOptions(control);
       if (!options.empty() || dynamic_cast<DropdownList*>(control) != nullptr || dynamic_cast<RadioButton*>(control) != nullptr)
       {
@@ -240,6 +245,73 @@ namespace
          path = ofToDataPath(path);
       return path;
    }
+
+   //same names as the module documentation (HelpDisplay)
+   std::string GetCategoryName(ModuleCategory category)
+   {
+      switch (category)
+      {
+         case kModuleCategory_Note: return "note effects";
+         case kModuleCategory_Synth: return "synths";
+         case kModuleCategory_Audio: return "audio effects";
+         case kModuleCategory_Instrument: return "instruments";
+         case kModuleCategory_Processor: return "effect chain";
+         case kModuleCategory_Modulator: return "modulators";
+         case kModuleCategory_Pulse: return "pulse";
+         case kModuleCategory_Other: return "other";
+         case kModuleCategory_Unknown: return "unknown";
+      }
+      return "unknown";
+   }
+
+   py::dict GetPluginInfo(const juce::PluginDescription& desc)
+   {
+      return py::dict("name"_a = desc.name.toStdString(),
+                      "manufacturer"_a = desc.manufacturerName.toStdString(),
+                      "format"_a = desc.pluginFormatName.toStdString(),
+                      "category"_a = desc.category.toStdString(),
+                      "identifier"_a = desc.createIdentifierString().toStdString(),
+                      "instrument"_a = desc.isInstrument);
+   }
+
+   //by identifier (any scanned format), then by name among the plugins the spawn menu offers: exact, then partial
+   juce::PluginDescription FindPlugin(const std::string& query)
+   {
+      std::vector<juce::PluginDescription> available;
+      VSTLookup::GetAvailableVSTs(available); //also loads the scanned list the first time
+
+      juce::String wanted(query);
+      for (const auto& desc : TheSynth->GetKnownPluginList().getTypes())
+      {
+         if (desc.createIdentifierString() == wanted)
+            return desc;
+      }
+
+      std::vector<juce::PluginDescription> matches;
+      for (const auto& desc : available)
+      {
+         if (desc.name.equalsIgnoreCase(wanted))
+            matches.push_back(desc);
+      }
+      if (matches.empty())
+      {
+         for (const auto& desc : available)
+         {
+            if (desc.name.containsIgnoreCase(wanted))
+               matches.push_back(desc);
+         }
+      }
+
+      if (matches.size() == 1)
+         return matches[0];
+      if (matches.empty())
+         throw py::value_error("no plugin matches '" + query + "', see bespoke.get_plugins()");
+
+      std::string candidates;
+      for (const auto& desc : matches)
+         candidates += "\n" + desc.name.toStdString() + " (" + desc.pluginFormatName.toStdString() + "): " + desc.createIdentifierString().toStdString();
+      throw py::value_error("'" + query + "' matches several plugins, pass one of these identifiers:" + candidates);
+   }
 }
 
 PYBIND11_EMBEDDED_MODULE(bespoke, m) {
@@ -356,6 +428,16 @@ PYBIND11_EMBEDDED_MODULE(bespoke, m) {
    }, "path"_a, "include_hidden"_a = false);
    ///returns the full paths of a module's controls. hidden controls are left out unless include_hidden is True
    ///example: bespoke.get_controls("oscillator")
+   m.def("get_plugins", []()
+   {
+      std::vector<juce::PluginDescription> vsts;
+      VSTLookup::GetAvailableVSTs(vsts);
+      py::list ret;
+      for (const auto& desc : vsts)
+         ret.append(GetPluginInfo(desc));
+      return ret;
+   });
+   ///scanned plugins, as offered by the spawn menu: list of {name, manufacturer, format, category, identifier, instrument}
    m.def("get_control_info", [](std::string path)
    {
       return GetControlInfo(FindControlByFullPath(path));
@@ -719,7 +801,7 @@ PYBIND11_EMBEDDED_MODULE(sampleplayer, m)
       ScriptModule::sMostRecentLineExecutedModule->ClearContext();
       return ret;
    }, py::return_value_policy::reference);
-   py::class_<SamplePlayer, IDrawableModule>(m, "sampleplayer")
+   py::class_<SamplePlayer, IDrawableModule>(m, "sampleplayer", py::multiple_inheritance())
       .def("set_cue_point", [](SamplePlayer& player, int pitch, float startSeconds, float lengthSeconds, float speed)
       {
          player.SetCuePoint(pitch, startSeconds, lengthSeconds, speed);
@@ -755,7 +837,7 @@ PYBIND11_EMBEDDED_MODULE(midicontroller, m)
       ScriptModule::sMostRecentLineExecutedModule->ClearContext();
       return ret;
    }, py::return_value_policy::reference);
-   py::class_<MidiController, IDrawableModule> midiControllerClass(m, "midicontroller");
+   py::class_<MidiController, IDrawableModule> midiControllerClass(m, "midicontroller", py::multiple_inheritance());
    py::enum_<MidiMessageType>(midiControllerClass, "MidiMessageType")
       .value("Note", MidiMessageType::kMidiMessage_Note)
       .value("Control", MidiMessageType::kMidiMessage_Control)
@@ -962,7 +1044,7 @@ PYBIND11_EMBEDDED_MODULE(drumplayer, m)
       ScriptModule::sMostRecentLineExecutedModule->ClearContext();
       return ret;
    }, py::return_value_policy::reference);
-   py::class_<DrumPlayer, IDrawableModule>(m, "drumplayer")
+   py::class_<DrumPlayer, IDrawableModule>(m, "drumplayer", py::multiple_inheritance())
       .def("import_sampleplayer_cue", [](DrumPlayer& drumPlayer, SamplePlayer* samplePlayer, int srcCueIndex, int destHitIndex)
       {
          drumPlayer.ImportSampleCuePoint(samplePlayer, srcCueIndex, destHitIndex);
@@ -979,7 +1061,7 @@ PYBIND11_EMBEDDED_MODULE(vstplugin, m)
       ScriptModule::sMostRecentLineExecutedModule->ClearContext();
       return ret;
    }, py::return_value_policy::reference);
-   py::class_<VSTPlugin, IDrawableModule> vstpluginClass(m, "vstplugin");
+   py::class_<VSTPlugin, IDrawableModule> vstpluginClass(m, "vstplugin", py::multiple_inheritance());
       vstpluginClass
          .def("send_cc", [](VSTPlugin& vstplugin, int ctl, int value, int channel)
       {
@@ -992,7 +1074,20 @@ PYBIND11_EMBEDDED_MODULE(vstplugin, m)
          .def("send_data", [](VSTPlugin& vstplugin, int a, int b, int c)
       {
          vstplugin.SendMidi(juce::MidiMessage(a, b, c));
+      })
+         .def("get_plugin_status", [](VSTPlugin& vstplugin)
+      {
+         py::dict status("name"_a = vstplugin.GetPluginName(),
+                         "format"_a = vstplugin.GetPluginFormatName(),
+                         "id"_a = vstplugin.GetPluginId(),
+                         "loading"_a = vstplugin.IsPluginLoading(),
+                         "ready"_a = vstplugin.IsPluginReady(),
+                         "error"_a = vstplugin.GetLoadError());
+         if (auto* instance = dynamic_cast<juce::AudioPluginInstance*>(vstplugin.GetAudioProcessor()))
+            status["identifier"] = instance->getPluginDescription().createIdentifierString().toStdString();
+         return status;
       });
+      ///plugins load asynchronously: poll until "loading" is false, then check "ready" and "error"
 }
 
 PYBIND11_EMBEDDED_MODULE(snapshots, m)
@@ -1072,7 +1167,7 @@ PYBIND11_EMBEDDED_MODULE(beats, m)
       ScriptModule::sMostRecentLineExecutedModule->ClearContext();
       return ret;
    }, py::return_value_policy::reference);
-   py::class_<Beats, IDrawableModule>(m, "beats")
+   py::class_<Beats, IDrawableModule>(m, "beats", py::multiple_inheritance())
       .def("add_sample", [](Beats& beats, std::string sample)
       {
          std::vector<std::string> files;
@@ -1177,7 +1272,21 @@ PYBIND11_EMBEDDED_MODULE(module, m)
       spawnable.mLabel = moduleType;
       return TheSynth->SpawnModuleOnTheFly(spawnable, x, y);
    }, py::return_value_policy::reference);
+   m.def("create_plugin", [](std::string plugin, float x, float y)
+   {
+      ModuleFactory::Spawnable spawnable;
+      spawnable.mSpawnMethod = ModuleFactory::SpawnMethod::Plugin;
+      spawnable.mPluginDesc = FindPlugin(plugin);
+      spawnable.mLabel = spawnable.mPluginDesc.name.toStdString();
+      return TheSynth->SpawnModuleOnTheFly(spawnable, x, y);
+   }, py::return_value_policy::reference);
+   ///plugin: identifier or name (exact, then partial) from bespoke.get_plugins(). the plugin loads asynchronously, see vstplugin get_plugin_status()
+   ///example: module.create_plugin("Surge XT", 100, 200)
    py::class_<IDrawableModule>(m, "module")
+      .def("get_category", [](IDrawableModule& module)
+      {
+         return GetCategoryName(module.GetModuleCategory());
+      })
       .def("set_position", [](IDrawableModule& module, float x, float y)
       {
          module.SetPosition(x,y);
