@@ -412,6 +412,16 @@ PYBIND11_EMBEDDED_MODULE(bespoke, m) {
       return ret;
    });
    ///scanned plugins, as offered by the spawn menu: list of {name, manufacturer, format, category, identifier, instrument}
+   m.def("get_prefabs", []()
+   {
+      std::vector<ModuleFactory::Spawnable> prefabs;
+      ModuleFactory::GetPrefabs(prefabs);
+      std::vector<std::string> ret;
+      for (const auto& prefab : prefabs)
+         ret.push_back(prefab.mLabel);
+      return ret;
+   });
+   ///prefab files (.pfb) in the prefabs folder, as offered by the spawn menu
    m.def("location_recall", [](char location)
    {
       TheSynth->GetLocationZoomer()->MoveToLocation(location);
@@ -1264,6 +1274,21 @@ PYBIND11_EMBEDDED_MODULE(module, m)
    }, py::return_value_policy::reference);
    ///plugin: identifier or name (exact, then partial) from bespoke.get_plugins(). the plugin loads asynchronously, see vstplugin get_plugin_status()
    ///example: module.create_plugin("Surge XT", 100, 200)
+   m.def("create_prefab", [](std::string file, float x, float y)
+   {
+      if (file.find('/') != std::string::npos || file.find('\\') != std::string::npos)
+         throw py::value_error("give a file name from bespoke.get_prefabs(), not a path");
+      if (!juce::String(file).endsWithIgnoreCase(".pfb"))
+         file += ".pfb";
+      if (!juce::File(ofToDataPath("prefabs" + GetPathSeparator() + file)).existsAsFile())
+         throw py::value_error("no prefab named '" + file + "', see bespoke.get_prefabs()");
+      ModuleFactory::Spawnable spawnable;
+      spawnable.mSpawnMethod = ModuleFactory::SpawnMethod::Prefab;
+      spawnable.mLabel = file;
+      return TheSynth->SpawnModuleOnTheFly(spawnable, x, y);
+   }, py::return_value_policy::reference);
+   ///file: name from bespoke.get_prefabs(), with or without .pfb. returns the prefab module; its modules are inside it, e.g. "prefab~drumsequencer"
+   ///example: module.create_prefab("drumsequencerGM.pfb", 100, 200)
    py::class_<IDrawableModule>(m, "module")
       .def("get_type", [](IDrawableModule& module)
       {
