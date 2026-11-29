@@ -71,6 +71,7 @@ public:
    const char* GetText() const { return mString; }
    TextEntryType GetTextEntryType() const { return mType; }
    void SetText(std::string text);
+   void SetTextAndNotify(std::string text); //as if typed and accepted with enter: updates what's shown and tells the listener
    void SelectAll();
 
    void GetDimensions(float& width, float& height) override;
