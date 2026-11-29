@@ -70,6 +70,10 @@ Before, a plugin's parameters could only be reached after picking each one by ha
 ### Scripts can name snapshots
 **`snapshots.get(name).set_label(index, "verse")`** names a snapshot of a `snapshots` module, and **`get_label(index)`** reads its name. Cables and value setters still pick snapshots by number, so renaming one doesn't change what they switch to.
 
+### Scripts can spawn prefabs
+- **`bespoke.get_prefabs()`** lists the prefab files in your `prefabs` folder, as the spawn menu shows them.
+- **`module.create_prefab("drumsequencerGM.pfb", x, y)`** spawns one, as if picked from the menu. The `.pfb` is optional. The modules inside it are reached through the prefab's name, for example `prefab~drumsequencer`. A name that isn't in the folder gives an error instead of an empty prefab.
+
 ### Fixed crashes when scripts used plugin, sampler and drum modules
 Once a script had used the Python functions for plugin modules (`vstplugin`), `sampleplayer`, `midicontroller`, `drumplayer` or `beats`, the general module functions on those modules could read the wrong data and crash Bespoke, for example right after creating a plugin. They now work correctly.
 
