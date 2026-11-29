@@ -499,6 +499,14 @@ void TextEntry::SetText(std::string text)
    mCaretPosition2 = 0;
 }
 
+void TextEntry::SetTextAndNotify(std::string text)
+{
+   SetText(text);
+   UpdateDisplayString();
+   if (mListener)
+      mListener->TextEntryComplete(this);
+}
+
 void TextEntry::SetFromMidiCC(float slider, double time, SetValueMethod setValueMethod)
 {
    if (mType == kTextEntry_Int)
