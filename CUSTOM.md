@@ -1,17 +1,12 @@
 # What's new in this build (main-custom)
 
-This build is Bespoke Synth from the official `main` branch, up to commit `3278a2e9` "improve performance when drawing long zoomed-out samples (#2168)" from November 26, 2026. It adds the fixes and small improvements below.
+This build is Bespoke Synth from the official `main` branch, up to commit `e5195c38` "support MPE output from plugin note cables (#2181)" from November 28, 2026. It adds the fixes and small improvements below.
+
+The circle sequencer snapshot fix that used to be listed here is now part of the official build (#2128).
 
 ---
 
 ## Sequencing & sync
-
-### Snapshots now recall the circle sequencer's steps
-**Module:** `circlesequencer`
-
-Before, snapshots of a circle sequencer recalled only its knobs and settings. The steps you had placed on each ring weren't saved, so going back to a snapshot didn't bring your pattern back.
-
-Snapshots now store the steps on every ring. Saving and recalling snapshots works for this module the same way as for the other sequencers.
 
 ### MIDI clock out stays in sync with external gear
 **Module:** `clockout`
