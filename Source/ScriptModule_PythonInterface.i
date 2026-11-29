@@ -161,6 +161,75 @@ namespace
       return info;
    }
 
+   std::string GetConnectionTypeName(ConnectionType type)
+   {
+      switch (type)
+      {
+         case kConnectionType_Note: return "note";
+         case kConnectionType_Audio: return "audio";
+         case kConnectionType_UIControl: return "uicontrol";
+         case kConnectionType_Grid: return "grid";
+         case kConnectionType_Special: return "special";
+         case kConnectionType_Pulse: return "pulse";
+         case kConnectionType_Modulator: return "modulator";
+         case kConnectionType_ValueSetter: return "valuesetter";
+      }
+      return "unknown";
+   }
+
+   PatchCableSource* GetOutput(IDrawableModule& module, int output)
+   {
+      PatchCableSource* source = (output >= 0) ? module.GetPatchCableSource(output) : nullptr;
+      if (source == nullptr)
+         throw py::index_error("'" + module.Path() + "' has no output " + ofToString(output));
+      return source;
+   }
+
+   IClickable* FindCableTarget(const std::string& path)
+   {
+      IClickable* target = TheSynth->FindModule(path);
+      if (target == nullptr)
+         target = TheSynth->FindUIControl(path);
+      if (target == nullptr)
+         throw py::value_error("no module or control '" + path + "'");
+      return target;
+   }
+
+   py::dict GetParameterInfo(int index, juce::AudioProcessorParameter* parameter)
+   {
+      py::dict info("index"_a = index,
+                    "name"_a = parameter->getName(64).toStdString(),
+                    "value"_a = parameter->getValue(),
+                    "display"_a = parameter->getCurrentValueAsText().toStdString());
+      if (auto* withID = dynamic_cast<juce::HostedAudioProcessorParameter*>(parameter))
+         info["id"] = withID->getParameterID().toStdString();
+      if (parameter->getLabel().isNotEmpty())
+         info["unit"] = parameter->getLabel().toStdString();
+      if (parameter->isBoolean())
+         info["boolean"] = true;
+      if (parameter->isDiscrete())
+      {
+         info["steps"] = parameter->getNumSteps();
+         py::list options;
+         for (const auto& option : parameter->getAllValueStrings())
+            options.append(option.toStdString());
+         if (!options.empty())
+            info["options"] = options;
+      }
+      return info;
+   }
+
+   juce::AudioProcessorParameter* GetParameter(VSTPlugin& vstplugin, int index)
+   {
+      auto* processor = vstplugin.GetAudioProcessor();
+      if (processor == nullptr || !vstplugin.IsPluginReady())
+         throw std::runtime_error("no plugin is loaded in '" + vstplugin.Path() + "'");
+      const auto& parameters = processor->getParameters();
+      if (index < 0 || index >= parameters.size())
+         throw py::index_error("'" + vstplugin.Path() + "' has no parameter " + ofToString(index));
+      return parameters[index];
+   }
+
    py::dict GetPluginInfo(const juce::PluginDescription& desc)
    {
       return py::dict("name"_a = desc.name.toStdString(),
@@ -961,8 +1030,31 @@ PYBIND11_EMBEDDED_MODULE(vstplugin, m)
          if (auto* instance = dynamic_cast<juce::AudioPluginInstance*>(vstplugin.GetAudioProcessor()))
             status["identifier"] = instance->getPluginDescription().createIdentifierString().toStdString();
          return status;
-      });
+      })
       ///plugins load asynchronously: poll until "loading" is false, then check "ready" and "error"
+      .def("get_parameters", [](VSTPlugin& vstplugin)
+      {
+         py::list ret;
+         auto* processor = vstplugin.GetAudioProcessor();
+         if (processor == nullptr || !vstplugin.IsPluginReady())
+            return ret;
+         const auto& parameters = processor->getParameters();
+         for (int i = 0; i < parameters.size(); ++i)
+            ret.append(GetParameterInfo(i, parameters[i]));
+         return ret;
+      })
+      ///all of the plugin's parameters, not only those with a slider: [{index, name, value, display, id?, unit?, boolean?, steps?, options?}]. value is normalized 0..1
+      .def("get_parameter", [](VSTPlugin& vstplugin, int index)
+      {
+         return GetParameterInfo(index, GetParameter(vstplugin, index));
+      })
+      .def("set_parameter", [](VSTPlugin& vstplugin, int index, float value)
+      {
+         auto* parameter = GetParameter(vstplugin, index);
+         parameter->setValueNotifyingHost(juce::jlimit(0.0f, 1.0f, value));
+         return GetParameterInfo(index, parameter);
+      });
+      ///value is normalized 0..1 (clamped); returns the parameter as the plugin now reports it, see "display"
 }
 
 PYBIND11_EMBEDDED_MODULE(snapshots, m)
@@ -1004,7 +1096,22 @@ PYBIND11_EMBEDDED_MODULE(snapshots, m)
       .def("delete_snapshot", [](Snapshots& snapshots, int index)
       {
          snapshots.DeleteSnapshot(index);
+      })
+      .def("get_label", [](Snapshots& snapshots, int index)
+      {
+         if (index < 0 || index >= snapshots.GetSize())
+            throw py::index_error("no snapshot " + ofToString(index));
+         return snapshots.GetLabel(index);
+      })
+      .def("set_label", [](Snapshots& snapshots, int index, std::string label)
+      {
+         if (index < 0 || index >= snapshots.GetSize())
+            throw py::index_error("no snapshot " + ofToString(index));
+         if (label.empty())
+            throw py::value_error("a snapshot name can't be empty");
+         snapshots.SetLabel(index, label);
       });
+      ///renames a snapshot, like cmd-clicking it. recalling snapshots (also by pulse or index) is unaffected
 }
 
 PYBIND11_EMBEDDED_MODULE(interface, m)
@@ -1177,6 +1284,83 @@ PYBIND11_EMBEDDED_MODULE(module, m)
       })
       ///{path, kind, value, min?, max?, showing, display?, labels?, text?, cols?, rows?}, or None if there's no such control. dropdowns and radio buttons have labels instead of min/max
       ///kind: slider, int, checkbox, dropdown, radio, button, text, grid or other. labels: [{label, value}], set the value to pick a label
+      .def("enter_text", [](IDrawableModule& module, std::string path, std::string text)
+      {
+         ScriptModule::sMostRecentLineExecutedModule->SetContext();
+         auto* entry = dynamic_cast<TextEntry*>(module.FindUIControl(path.c_str(), false));
+         ScriptModule::sMostRecentLineExecutedModule->ClearContext();
+         if (entry == nullptr)
+            throw py::value_error("'" + path + "' is not a text field of '" + module.Path() + "'");
+         if (entry->GetTextEntryType() != kTextEntry_Text)
+            throw py::value_error("'" + path + "' is a number field, set it with set()");
+         entry->SetTextAndNotify(text);
+         return std::string(entry->GetText());
+      })
+      ///like typing the text and pressing enter, so the module reacts (set_text only stores it). returns the text now shown
+      .def("get_outputs", [](IDrawableModule& module)
+      {
+         py::list ret;
+         const auto sources = module.GetPatchCableSources();
+         for (int i = 0; i < (int)sources.size(); ++i)
+         {
+            PatchCableSource* source = sources[i];
+            if (source == nullptr)
+               continue;
+            py::list targets;
+            for (auto* cable : source->GetPatchCables())
+            {
+               if (cable != nullptr && cable->GetTarget() != nullptr)
+                  targets.append(cable->GetTarget()->Path());
+            }
+            ret.append(py::dict("index"_a = i,
+                                "type"_a = GetConnectionTypeName(source->GetConnectionType()),
+                                "enabled"_a = source->Enabled(),
+                                "targets"_a = targets));
+         }
+         return ret;
+      })
+      ///[{index, type, enabled, targets}] per output. type: note, audio, pulse, modulator, valuesetter, uicontrol, grid or special
+      .def("add_target", [](IDrawableModule& module, std::string targetPath, int output)
+      {
+         PatchCableSource* source = GetOutput(module, output);
+         IClickable* target = FindCableTarget(targetPath);
+         for (auto* cable : source->GetPatchCables())
+         {
+            if (cable != nullptr && cable->GetTarget() == target)
+               return false;
+         }
+         source->FindValidTargets();
+         if (!source->IsValidTarget(target))
+            throw py::value_error("'" + targetPath + "' can't be connected to that " + GetConnectionTypeName(source->GetConnectionType()) + " output");
+         if (source->GetConnectionType() == kConnectionType_Audio && source->GetTarget() != nullptr)
+            throw py::value_error("an audio output only feeds one module");
+         return source->AddPatchCable(target) != nullptr;
+      }, "target"_a, "output"_a = 0)
+      ///adds a cable, keeping the existing ones. false if it was already connected. note, pulse and modulator outputs can feed several targets, audio outputs only one
+      .def("remove_target", [](IDrawableModule& module, std::string targetPath, int output)
+      {
+         PatchCableSource* source = GetOutput(module, output);
+         IClickable* target = FindCableTarget(targetPath);
+         for (auto* cable : source->GetPatchCables())
+         {
+            if (cable != nullptr && cable->GetTarget() == target)
+            {
+               source->RemovePatchCable(cable);
+               //removing any cable forgets the audio receiver; give it back to the cable that's left
+               const auto& left = source->GetPatchCables();
+               if (!left.empty() && left[0] != nullptr && left[0]->GetTarget() != nullptr && source->GetConnectionType() == kConnectionType_Audio)
+                  source->SetPatchCableTarget(left[0], left[0]->GetTarget(), false);
+               return true;
+            }
+         }
+         return false;
+      }, "target"_a, "output"_a = 0)
+      ///removes the cable to that target. false if there was none
+      .def("clear_targets", [](IDrawableModule& module, int output)
+      {
+         GetOutput(module, output)->ClearPatchCables();
+      }, "output"_a = 0)
+      ///removes every cable of that output
       .def("set_position", [](IDrawableModule& module, float x, float y)
       {
          module.SetPosition(x,y);

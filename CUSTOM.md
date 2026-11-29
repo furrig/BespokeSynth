@@ -49,6 +49,27 @@ Before, a script could only create an empty plugin module; picking the plugin ha
 - **`module.create_plugin("ValhallaSupermassive", x, y)`** creates a plugin module with that plugin in it. Give the plugin's name (or part of it) or its identifier from `get_plugins()`. If the name matches several plugins, the error lists them so you can pick one.
 - Plugins take a moment to load. **`vstplugin.get(name).get_plugin_status()`** tells a script whether the plugin is still loading, ready, or failed (and why).
 
+### Scripts can add and remove cables
+Before, a script could only replace the first cable of a module's output. It couldn't add a second cable or remove one, so a sequencer couldn't play two synths at once.
+
+- **`module.get(name).add_target("synth2")`** adds a cable from the module to `synth2`, keeping its existing cables. Give an output number as a second argument for modules with several outputs. It returns `False` if that cable already exists, and an error if the target can't receive that kind of signal.
+- **`remove_target("synth2")`** removes that one cable, and **`clear_targets()`** removes every cable of an output.
+- **`get_outputs()`** lists a module's outputs: what kind of signal each one sends (audio, notes, pulses, …), whether it's shown right now, and what it's connected to.
+
+An audio output still goes to one module only, as when you patch by hand: to send audio to several places, use an `audiosplitter` or a `send`.
+
+### Scripts can read and set a plugin's parameters
+Before, a plugin's parameters could only be reached after picking each one by hand in the plugin module's "show parameter" menu.
+
+- **`vstplugin.get(name).get_parameters()`** lists every parameter of the loaded plugin: its name, its value from 0 to 1, and the text the plugin shows for it (`25.0 %`, `1/16`, …). For a parameter with fixed choices, it also lists the choices when the plugin provides them.
+- **`set_parameter(index, value)`** sets a parameter, with a value from 0 to 1. **`get_parameter(index)`** reads a single one.
+
+### Scripts can type into text fields
+**`module.get(name).enter_text("y=", "tanh(x*3)")`** types into a text field as if you had typed it and pressed Enter, so the module reacts: a `waveshaper` or `expression` uses the new formula, a `noteexpression` uses the new rule. Before, `me.set_text` changed the stored text only: the module didn't react and the field still showed the old text.
+
+### Scripts can name snapshots
+**`snapshots.get(name).set_label(index, "verse")`** names a snapshot of a `snapshots` module, and **`get_label(index)`** reads its name. Cables and value setters still pick snapshots by number, so renaming one doesn't change what they switch to.
+
 ### Fixed crashes when scripts used plugin, sampler and drum modules
 Once a script had used the Python functions for plugin modules (`vstplugin`), `sampleplayer`, `midicontroller`, `drumplayer` or `beats`, the general module functions on those modules could read the wrong data and crash Bespoke, for example right after creating a plugin. They now work correctly.
 
