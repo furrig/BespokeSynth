@@ -74,6 +74,23 @@ Before, a plugin's parameters could only be reached after picking each one by ha
 - **`bespoke.get_prefabs()`** lists the prefab files in your `prefabs` folder, as the spawn menu shows them.
 - **`module.create_prefab("drumsequencerGM.pfb", x, y)`** spawns one, as if picked from the menu. The `.pfb` is optional. The modules inside it are reached through the prefab's name, for example `prefab~drumsequencer`. A name that isn't in the folder gives an error instead of an empty prefab.
 
+### Scripts can choose which module runs first on a beat
+When several modules act on the same step, Bespoke runs them in order of their **transport_priority** (in the triangle menu; lower runs first, 100 by default). Before, only the menu could change it.
+
+- **`module.get(name).get_transport_priority()`** reads it, and **`set_transport_priority(0)`** sets it, from -9999 to 9999. The value is saved with the patch, like when it's set from the menu.
+- It only exists for modules that run on the transport (sequencers, arpeggiators, …): for other modules, `get_transport_priority()` returns `None` and `set_transport_priority()` gives an error.
+
+For example, a sequencer that switches another sequencer's snapshots needs a lower priority than it. Otherwise the other sequencer's first step after the switch still plays the old snapshot.
+
+### Scripts can read and write a dot sequencer's dots
+**Module:** `dotsequencer`
+
+Before, dots could only be drawn with the mouse.
+
+- **`dotsequencer.get(name).get_dots()`** lists every dot: its column, its row, its velocity (0 to 1) and its length (how many steps it stretches past its own column, 0 for a single dot).
+- **`set_dot(col, row, velocity, length)`** places or changes a dot. A velocity of 0 removes it. **`clear()`** removes every dot.
+- **`get_cols()`** and **`get_rows()`** give the size of the grid, and **`get_row_pitch(row)`** the pitch a row plays.
+
 ### Fixed crashes when scripts used plugin, sampler and drum modules
 Once a script had used the Python functions for plugin modules (`vstplugin`), `sampleplayer`, `midicontroller`, `drumplayer` or `beats`, the general module functions on those modules could read the wrong data and crash Bespoke, for example right after creating a plugin. They now work correctly.
 

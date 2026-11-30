@@ -399,6 +399,20 @@ void DotGrid::Clear()
       data.mOn = false;
 }
 
+void DotGrid::SetDot(int col, int row, bool on, float velocity, float length)
+{
+   if (!IsValidPosition(DotPosition(col, row)))
+      return;
+   DotData& data = mData[GetDataIndex(col, row)];
+   if (on)
+   {
+      //the audio thread reads mOn first, so fill in the dot before turning it on
+      data.mVelocity = velocity;
+      data.mLength = length;
+   }
+   data.mOn = on;
+}
+
 bool DotGrid::IsValidPosition(DotPosition pos) const
 {
    return pos.mCol >= 0 && pos.mCol < kMaxCols && pos.mRow >= 0 && pos.mRow < kMaxRows;

@@ -91,6 +91,7 @@ public:
    float GetDotSize() const;
    int GetMaxColumns() const { return kMaxCols; }
    void CopyDot(DotPosition from, DotPosition to);
+   void SetDot(int col, int row, bool on, float velocity, float length);
    bool IsValidPosition(DotPosition pos) const;
 
    DotPosition GetGridCellAt(float x, float y, bool clamp = true);

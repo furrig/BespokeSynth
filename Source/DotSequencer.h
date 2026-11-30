@@ -72,6 +72,9 @@ public:
    static constexpr int kModuleSaveStateRev = 1;
    int GetModuleSaveStateRev() const override { return kModuleSaveStateRev; }
 
+   DotGrid* GetDotGrid() const { return mDotGrid; }
+   int GetRowPitch(int row) const { return RowToPitch(row); }
+
 private:
    //IDrawableModule
    void DrawModule() override;
