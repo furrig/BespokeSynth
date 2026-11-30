@@ -1,6 +1,6 @@
 # What's new in this build (main-custom)
 
-This build is Bespoke Synth from the official `main` branch, up to commit `e5195c38` "support MPE output from plugin note cables (#2181)" from November 28, 2026. It adds the fixes and small improvements below.
+This build is Bespoke Synth from the official `main` branch, up to commit `cb6edf13` "add new layouts for `keyboarddisplay` (#2184)" from November 30, 2026. It adds the fixes and small improvements below.
 
 The circle sequencer snapshot fix that used to be listed here is now part of the official build (#2128).
 
