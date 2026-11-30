@@ -42,6 +42,7 @@
 #include "VSTPlugin.h"
 #include "Snapshots.h"
 #include "BassLineSequencer.h"
+#include "DotSequencer.h"
 #include "ControlInterface.h"
 #include "Beats.h"
 #include "AbletonDeviceShared.h"
@@ -745,6 +746,74 @@ PYBIND11_EMBEDDED_MODULE(notecanvas, m)
       });
 }
 
+PYBIND11_EMBEDDED_MODULE(dotsequencer, m)
+{
+   m.def("get", [](std::string path)
+   {
+      ScriptModule::sMostRecentLineExecutedModule->SetContext();
+      auto* ret = dynamic_cast<DotSequencer*>(TheSynth->FindModule(path));
+      ScriptModule::sMostRecentLineExecutedModule->OnModuleReferenceBound(ret);
+      ScriptModule::sMostRecentLineExecutedModule->ClearContext();
+      return ret;
+   }, py::return_value_policy::reference);
+   py::class_<DotSequencer, IDrawableModule>(m, "dotsequencer")
+      .def("get_cols", [](DotSequencer& seq)
+      {
+         return seq.GetDotGrid()->GetCols();
+      })
+      .def("get_rows", [](DotSequencer& seq)
+      {
+         return seq.GetDotGrid()->GetRows();
+      })
+      .def("get_row_pitch", [](DotSequencer& seq, int row)
+      {
+         if (row < 0 || row >= seq.GetDotGrid()->GetRows())
+            throw py::index_error("no row " + ofToString(row));
+         return seq.GetRowPitch(row);
+      })
+      ///the pitch a row plays, from the module's notemode, octave and row offset
+      .def("get_dots", [](DotSequencer& seq)
+      {
+         DotGrid* grid = seq.GetDotGrid();
+         py::list ret;
+         for (int row = 0; row < grid->GetRows(); ++row)
+         {
+            for (int col = 0; col < grid->GetCols(); ++col)
+            {
+               const DotGrid::DotData& data = grid->GetDataAt(col, row);
+               if (data.mOn)
+               {
+                  py::dict dot;
+                  dot["col"] = col;
+                  dot["row"] = row;
+                  dot["velocity"] = data.mVelocity;
+                  dot["length"] = data.mLength;
+                  ret.append(dot);
+               }
+            }
+         }
+         return ret;
+      })
+      ///[{col, row, velocity, length}] for every dot in the visible grid. velocity 0..1, length in steps after the dot's own (0 = one step)
+      .def("set_dot", [](DotSequencer& seq, int col, int row, float velocity, float length)
+      {
+         DotGrid* grid = seq.GetDotGrid();
+         if (col < 0 || col >= grid->GetCols() || row < 0 || row >= grid->GetRows())
+            throw py::index_error("no cell at col " + ofToString(col) + ", row " + ofToString(row) + " (the grid has " + ofToString(grid->GetCols()) + " cols, " + ofToString(grid->GetRows()) + " rows)");
+         if (velocity < 0 || velocity > 1)
+            throw py::value_error("velocity goes from 0 to 1 (0 removes the dot)");
+         if (length < 0)
+            throw py::value_error("length can't be negative");
+         grid->SetDot(col, row, velocity > 0, velocity, length);
+      }, "col"_a, "row"_a, "velocity"_a = 1.0f, "length"_a = 0.0f)
+      ///velocity 0..1, 0 removes the dot. length: how many steps the dot stretches past its own, like dragging it to the right (0 = one step)
+      ///example: dotsequencer.get("dotsequencer").set_dot(0, 2, 1, 3)
+      .def("clear", [](DotSequencer& seq)
+      {
+         seq.GetDotGrid()->Clear();
+      });
+}
+
 PYBIND11_EMBEDDED_MODULE(sampleplayer, m)
 {
    m.def("get", [](std::string path)
@@ -1298,6 +1367,26 @@ PYBIND11_EMBEDDED_MODULE(module, m)
       {
          return GetCategoryName(module.GetModuleCategory());
       })
+      .def("get_transport_priority", [](IDrawableModule& module) -> py::object
+      {
+         auto* timeListener = dynamic_cast<ITimeListener*>(&module);
+         if (timeListener == nullptr)
+            return py::none();
+         return py::int_(timeListener->mTransportPriority);
+      })
+      ///order of the modules that act on the same transport step: lower runs first (default 100). None if the module doesn't run on the transport
+      .def("set_transport_priority", [](IDrawableModule& module, int priority)
+      {
+         auto* timeListener = dynamic_cast<ITimeListener*>(&module);
+         if (timeListener == nullptr)
+            throw py::value_error("'" + module.Path() + "' doesn't run on the transport, so it has no transport priority");
+         if (priority < -9999 || priority > 9999)
+            throw py::value_error("a transport priority goes from -9999 to 9999");
+         module.GetSaveData().SetInt("transport_priority", priority, -9999, 9999, K(isTextField));
+         timeListener->mTransportPriority = priority;
+      })
+      ///like transport_priority in the module's triangle menu, and saved with the patch the same way
+      ///example: give a sequencer that switches snapshots priority 0, so it runs before the sequencers it changes
       .def("get_control_info", [](IDrawableModule& module, std::string path) -> py::object
       {
          ScriptModule::sMostRecentLineExecutedModule->SetContext();

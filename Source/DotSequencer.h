@@ -71,6 +71,9 @@ public:
    void LoadState(FileStreamIn& in, int rev) override;
    int GetModuleSaveStateRev() const override { return 1; }
 
+   DotGrid* GetDotGrid() const { return mDotGrid; }
+   int GetRowPitch(int row) const { return RowToPitch(row); }
+
 private:
    //IDrawableModule
    void DrawModule() override;
