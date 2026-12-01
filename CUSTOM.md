@@ -26,6 +26,8 @@ The note dropdowns, velocity squares and tie checkboxes under the piano roll cou
 - **The `edit step` controls** (the extra velocity square, `tone_edit` and `tie_edit`) stay on the chosen step. Before, clicking in the piano roll, the arrow keys, `clear`, `<` / `>` and `randomize` filled them with another step's values, and touching one of them then copied those values onto the chosen step.
 - Fixed a possible crash with a 128-step pattern on its last edit page.
 
+A guide to editing this module with the mouse and keyboard (velocities, ties, `edit step`) is in [basslinesequencer.md](basslinesequencer.md).
+
 ---
 
 ## Scripting (`script` module)
