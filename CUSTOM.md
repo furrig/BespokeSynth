@@ -51,7 +51,7 @@ The patch now remembers the script file, so hotload keeps working after you reop
 New Python functions tell a script what it's working with:
 
 - **`module.get(name).get_type()`** returns a module's type (`oscillator`, `notesequencer`, …), even after the module was renamed. **`get_category()`** returns the category shown in the spawn menu (`synths`, `audio effects`, …).
-- **`module.get(name).get_control_info("volume")`** describes a control: what kind it is (slider, checkbox, dropdown, button, text, grid), its current value, its range and the text Bespoke shows for it. For a dropdown or radio button it lists every option with the value it sets. Before, a script only got a number and had to guess the rest.
+- **`module.get(name).get_control_info("volume")`** describes a control: what kind it is (slider, checkbox, dropdown, button, text, grid), its current value, its range and the text Bespoke shows for it. For a dropdown or radio button it lists every option with the value it sets. A radio button that can have several options on at once (a `noterouter` or `pulserouter` with radiobuttonmode off) is marked `multiselect`: its value is a bitmask, and `set(n)` toggles option `n`. Before, a script only got a number and had to guess the rest.
 - **`bespoke.get_controls(name, include_hidden=True)`** also lists controls that exist but aren't on screen right now, such as an oscillator's envelope sliders when the envelope view is closed. Without `include_hidden`, it works as before.
 
 ### Scripts can load plugins
