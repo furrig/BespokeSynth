@@ -146,6 +146,9 @@ namespace
          }
          info["options"] = optionList;
       }
+      //several options can be on at once: the value is a bitmask (bit n = option value n), and set(n) toggles bit n
+      if (auto* radio = dynamic_cast<RadioButton*>(control); radio != nullptr && radio->IsBitmask())
+         info["multiselect"] = true;
       return info;
    }
 
