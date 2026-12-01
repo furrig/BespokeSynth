@@ -138,6 +138,9 @@ namespace
             labels.append(py::dict("label"_a = element.mLabel, "value"_a = element.mValue));
          }
          info["labels"] = labels;
+         //several options can be on at once: the value is a bitmask (bit n = option value n), and set(n) toggles bit n
+         if (radio->IsBitmask())
+            info["multiselect"] = true;
       }
       else if (dynamic_cast<ClickButton*>(control) != nullptr)
       {
