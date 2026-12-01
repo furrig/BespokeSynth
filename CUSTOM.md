@@ -16,6 +16,16 @@ Two fixes for sending tempo to drum machines, hardware sequencers or other apps:
 - **Correct tempo in every time signature.** MIDI clock is always 24 pulses per quarter note. Before, in time signatures like 6/8 or 7/8, the clock ran at the wrong speed. It now matches Bespoke's tempo in any time signature. The multiplier setting (½×, 2×, …) still works as before.
 - **Devices start exactly on the downbeat.** When you start the clock, the "start" message is now sent just before the first pulse of the bar. External devices start on beat 1 instead of one pulse late.
 
+### Bass line sequencer step controls show the right notes
+**Module:** `basslinesequencer`
+
+The note dropdowns, velocity squares and tie checkboxes under the piano roll could disagree with what the sequencer plays:
+
+- **After opening a patch,** the note dropdowns showed names for the wrong octave, for example G#0 for a step that plays A0. They now show the notes that play.
+- **Dragging a note** up or down in the piano roll now updates its dropdown. **Quick-clicking a note to erase it** now empties its velocity square.
+- **The `edit step` controls** (the extra velocity square, `tone_edit` and `tie_edit`) stay on the chosen step. Before, clicking in the piano roll, the arrow keys, `clear`, `<` / `>` and `randomize` filled them with another step's values, and touching one of them then copied those values onto the chosen step.
+- Fixed a possible crash with a 128-step pattern on its last edit page.
+
 ---
 
 ## Scripting (`script` module)
