@@ -73,7 +73,7 @@ An audio output still goes to one module only, as when you patch by hand: to sen
 ### Scripts can read and set a plugin's parameters
 Before, a plugin's parameters could only be reached after picking each one by hand in the plugin module's "show parameter" menu.
 
-- **`vstplugin.get(name).get_parameters()`** lists every parameter of the loaded plugin: its name, its value from 0 to 1, and the text the plugin shows for it (`25.0 %`, `1/16`, …). For a parameter with fixed choices, it also lists the choices when the plugin provides them.
+- **`vstplugin.get(name).get_parameters()`** lists every parameter of the loaded plugin: its name, its value from 0 to 1, and the text the plugin shows for it (`25.0 %`, `1/16`, …). For a parameter with fixed choices, it also lists the choices. VST3 plugins never hand that list over to Bespoke, so when a parameter has 64 choices or fewer, the plugin is asked for the text of each one (Kilohearts Trail Bender's `LFO Waveform` lists `Sine`, `Triangle`, `Square`…, for example). A plugin that declares a choice as a continuous 0 to 1 value, like Valhalla Supermassive's `Mode`, still shows only its current choice.
 - **`set_parameter(index, value)`** sets a parameter, with a value from 0 to 1. **`get_parameter(index)`** reads a single one.
 
 ### Scripts can type into text fields
