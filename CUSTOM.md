@@ -103,6 +103,15 @@ Before, dots could only be drawn with the mouse.
 - **`set_dot(col, row, velocity, length)`** places or changes a dot. A velocity of 0 removes it. **`clear()`** removes every dot.
 - **`get_cols()`** and **`get_rows()`** give the size of the grid, and **`get_row_pitch(row)`** the pitch a row plays.
 
+### Scripts can read and write any module's grid
+Many modules keep their pattern in a grid: the chorder's chord shape, the note sequencer, step sequencers, pulse sequences, the control sequencer and others. Before, a script could only reach a grid through `set`, which writes a single cell that the script can't choose.
+
+- **`module.get(name).get_grids()`** lists the module's grids, with their size. `bespoke.get_controls` doesn't list grids.
+- **`get_grid(path)`** gives the size of the grid (`cols`, `rows`) and every cell, from 0 to 1, as `cells[row][col]`. `path` is the grid's control name, usually `uigrid` (`notegrid` and `velocitygrid` in a note sequencer). `get_control_info` reports these controls as kind `grid`.
+- **`set_grid_cell(path, col, row, value)`** sets one cell, as a click would: the module updates from it. It returns the cell's value afterwards, which the module may have changed. For example, a control sequencer snaps it to its steps.
+- **`set_grid(path, cells)`** writes the whole grid in the same layout and returns it.
+- What a row and a cell mean depends on the module. In a note sequencer's `notegrid`, row 0 is the lowest pitch (drawn at the bottom) and the cell is the note's length. In most other grids, row 0 is the top row.
+
 ### Fixed crashes when scripts used plugin, sampler and drum modules
 Once a script had used the Python functions for plugin modules (`vstplugin`), `sampleplayer`, `midicontroller`, `drumplayer` or `beats`, the general module functions on those modules could read the wrong data and crash Bespoke, for example right after creating a plugin. They now work correctly.
 
