@@ -31,6 +31,8 @@ From top to bottom:
    A rest's dropdown and checkbox are greyed out.
 4. **`edit step`:** pick a step number to edit it with the extra square, dropdown and checkbox next to this slider.
 
+**Tooltips:** with tooltips on (F1), hover the title bar for a short list of the note display's and velocity squares' mouse and keyboard actions below. Most controls also have a one-line reminder.
+
 **Make the module taller first.** At its minimum height (156 px), the 22 pitch rows share about 54 px, about 2.5 px per row. Some of the mouse actions below need you to hover a note on its exact row, which is then nearly impossible. Drag the bottom-right corner down: at 450–500 px each row is about 16 px. Lowering `note_range` in the triangle menu also helps (fewer rows, taller each).
 
 ## Velocities
