@@ -116,6 +116,11 @@ Once a script had used the Python functions for plugin modules (`vstplugin`), `s
 
 ## Interface
 
+### Bass line sequencer has tooltips
+**Module:** `basslinesequencer`
+
+With tooltips on (F1), the controls now have tooltips, and hovering the module's title bar lists the mouse and keyboard actions of the piano roll and of the velocity squares under it. Before, they all said "no tooltip found".
+
 ### Prefab title bars show their own name
 **Module:** `prefab`
 
