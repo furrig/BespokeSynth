@@ -217,6 +217,14 @@ namespace
          py::list options;
          for (const auto& option : parameter->getAllValueStrings())
             options.append(option.toStdString());
+         //JUCE's VST3 host never lists value strings, so ask the plugin for the text of each step
+         //(only for a few steps: some plugins report hundreds for parameters that are nearly continuous)
+         const int steps = parameter->getNumSteps();
+         if (options.empty() && steps >= 2 && steps <= 64)
+         {
+            for (int i = 0; i < steps; ++i)
+               options.append(parameter->getText((float)i / (float)(steps - 1), 64).toStdString());
+         }
          if (!options.empty())
             info["options"] = options;
       }
