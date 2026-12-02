@@ -165,6 +165,36 @@ namespace
       return info;
    }
 
+   UIGrid* FindGrid(IDrawableModule& module, const std::string& path)
+   {
+      ScriptModule::sMostRecentLineExecutedModule->SetContext();
+      IUIControl* control = module.FindUIControl(path.c_str(), false);
+      ScriptModule::sMostRecentLineExecutedModule->ClearContext();
+      auto* grid = dynamic_cast<UIGrid*>(control);
+      if (grid == nullptr)
+         throw py::value_error("'" + path + "' is not a grid of '" + module.Path() + "'");
+      return grid;
+   }
+
+   void CheckGridValue(float value)
+   {
+      if (!(value >= 0 && value <= 1))
+         throw py::value_error("a grid cell goes from 0 to 1");
+   }
+
+   py::dict GetGridCells(UIGrid* grid)
+   {
+      py::list cells;
+      for (int row = 0; row < grid->GetRows(); ++row)
+      {
+         py::list values;
+         for (int col = 0; col < grid->GetCols(); ++col)
+            values.append(grid->GetVal(col, row));
+         cells.append(values);
+      }
+      return py::dict("cols"_a = grid->GetCols(), "rows"_a = grid->GetRows(), "cells"_a = cells);
+   }
+
    std::string GetConnectionTypeName(ConnectionType type)
    {
       switch (type)
@@ -1409,6 +1439,60 @@ PYBIND11_EMBEDDED_MODULE(module, m)
       })
       ///{path, kind, value, min?, max?, showing, display?, labels?, text?, cols?, rows?}, or None if there's no such control. dropdowns and radio buttons have labels instead of min/max
       ///kind: slider, int, checkbox, dropdown, radio, button, text, grid or other. labels: [{label, value}], set the value to pick a label
+      .def("get_grids", [](IDrawableModule& module)
+      {
+         py::list ret;
+         for (auto* grid : module.GetUIGrids())
+         {
+            if (grid != nullptr)
+               ret.append(py::dict("path"_a = grid->Path(), "cols"_a = grid->GetCols(), "rows"_a = grid->GetRows(), "showing"_a = grid->IsShowing()));
+         }
+         return ret;
+      })
+      ///[{path, cols, rows, showing}] for the module's grids and its children's. get_controls doesn't list grids
+      .def("get_grid", [](IDrawableModule& module, std::string path)
+      {
+         return GetGridCells(FindGrid(module, path));
+      })
+      ///{cols, rows, cells}: cells[row][col], from 0 to 1. same grids as get_control_info's kind "grid"
+      ///row 0 is drawn at the top, except in flipped grids: a note sequencer's notegrid has row 0 as its lowest pitch, drawn at the bottom, and the cell is the note length
+      .def("set_grid_cell", [](IDrawableModule& module, std::string path, int col, int row, float value)
+      {
+         UIGrid* grid = FindGrid(module, path);
+         if (col < 0 || col >= grid->GetCols() || row < 0 || row >= grid->GetRows())
+            throw py::value_error("cell (" + ofToString(col) + ", " + ofToString(row) + ") is outside '" + path + "', which has " + ofToString(grid->GetCols()) + " columns and " + ofToString(grid->GetRows()) + " rows");
+         CheckGridValue(value);
+         grid->SetVal(col, row, value);
+         return grid->GetVal(col, row);
+      })
+      ///like clicking the cell: the module updates from it. returns the cell's value afterwards, which the module may have changed (a control sequencer snaps it to its steps)
+      .def("set_grid", [](IDrawableModule& module, std::string path, std::vector<std::vector<float>> cells)
+      {
+         UIGrid* grid = FindGrid(module, path);
+         if ((int)cells.size() != grid->GetRows())
+            throw py::value_error("'" + path + "' has " + ofToString(grid->GetRows()) + " rows, got " + ofToString(cells.size()));
+         for (int row = 0; row < (int)cells.size(); ++row)
+         {
+            if ((int)cells[row].size() != grid->GetCols())
+               throw py::value_error("row " + ofToString(row) + " of '" + path + "' needs " + ofToString(grid->GetCols()) + " values, got " + ofToString(cells[row].size()));
+            for (float value : cells[row])
+               CheckGridValue(value);
+         }
+         //clear first: in a grid with one cell per column, setting a cell clears the rest of its column
+         for (int pass = 0; pass < 2; ++pass)
+         {
+            for (int row = 0; row < (int)cells.size(); ++row)
+            {
+               for (int col = 0; col < (int)cells[row].size(); ++col)
+               {
+                  if ((cells[row][col] == 0) == (pass == 0))
+                     grid->SetVal(col, row, cells[row][col]);
+               }
+            }
+         }
+         return GetGridCells(grid);
+      })
+      ///writes the whole grid, cells[row][col] as get_grid gives them; only changed cells notify the module. returns the grid afterwards
       .def("enter_text", [](IDrawableModule& module, std::string path, std::string text)
       {
          ScriptModule::sMostRecentLineExecutedModule->SetContext();
