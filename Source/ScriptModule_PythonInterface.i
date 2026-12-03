@@ -1260,6 +1260,16 @@ PYBIND11_EMBEDDED_MODULE(vstplugin, m)
       {
          return GetParameterInfo(index, GetParameter(vstplugin, index));
       })
+      .def("get_value_texts", [](VSTPlugin& vstplugin, int index, std::vector<float> values)
+      {
+         auto* parameter = GetParameter(vstplugin, index);
+         std::vector<std::string> ret;
+         ret.reserve(values.size());
+         for (float value : values)
+            ret.push_back(parameter->getText(juce::jlimit(0.0f, 1.0f, value), 64).toStdString());
+         return ret;
+      })
+      ///the text the plugin shows for each of the values (normalized 0..1), without changing the parameter. finds the choices of a parameter the plugin reports as continuous
       .def("set_parameter", [](VSTPlugin& vstplugin, int index, float value)
       {
          auto* parameter = GetParameter(vstplugin, index);
