@@ -76,6 +76,11 @@ Before, a plugin's parameters could only be reached after picking each one by ha
 - **`vstplugin.get(name).get_parameters()`** lists every parameter of the loaded plugin: its name, its value from 0 to 1, and the text the plugin shows for it (`25.0 %`, `1/16`, …). For a parameter with fixed choices, it also lists the choices. VST3 plugins never hand that list over to Bespoke, so when a parameter has 64 choices or fewer, the plugin is asked for the text of each one (Kilohearts Trail Bender's `LFO Waveform` lists `Sine`, `Triangle`, `Square`…, for example). A plugin that declares a choice as a continuous 0 to 1 value, like Valhalla Supermassive's `Mode`, still shows only its current choice.
 - **`set_parameter(index, value)`** sets a parameter, with a value from 0 to 1. **`get_parameter(index)`** reads a single one.
 
+### Scripts can read the text of any value of a plugin parameter
+**Module:** `vstplugin`
+
+**`vstplugin.get(name).get_value_texts(index, values)`** gives the text the plugin shows for each of the values (0 to 1), without changing the parameter. Many plugins report choices such as a reverb mode or a delay's note value as continuous parameters, with no steps, so `get_parameters()` can't list their options. Reading the text across the range finds them. Plugins built on JUCE's older parameter API, such as Valhalla's, always answer the text of the current value.
+
 ### Scripts can type into text fields
 **`module.get(name).enter_text("y=", "tanh(x*3)")`** types into a text field as if you had typed it and pressed Enter, so the module reacts: a `waveshaper` or `expression` uses the new formula, a `noteexpression` uses the new rule. Before, `me.set_text` changed the stored text only: the module didn't react and the field still showed the old text.
 
