@@ -419,6 +419,8 @@ void EffectChain::DeleteEffect(int index)
    {
       mEffectMutex.lock();
       IAudioEffect* toRemove = mEffects[index];
+      if (mPush2DisplayEffect == toRemove)
+         mPush2DisplayEffect = nullptr;
       RemoveFromVector(toRemove, mEffects);
       RemoveChild(toRemove);
       //delete toRemove;   TODO(Ryan) can't do this in case stuff is referring to its UI controls

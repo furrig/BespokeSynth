@@ -43,6 +43,9 @@
 #include "Snapshots.h"
 #include "BassLineSequencer.h"
 #include "DotSequencer.h"
+#include "EffectChain.h"
+#include "EffectFactory.h"
+#include "IAudioEffect.h"
 #include "ControlInterface.h"
 #include "Beats.h"
 #include "AbletonDeviceShared.h"
@@ -853,6 +856,95 @@ PYBIND11_EMBEDDED_MODULE(dotsequencer, m)
       {
          seq.GetDotGrid()->Clear();
       });
+}
+
+namespace
+{
+   int FindEffectIndex(EffectChain& chain, const std::string& name)
+   {
+      const auto& effects = chain.GetEffects();
+      for (int i = 0; i < (int)effects.size(); ++i)
+      {
+         if (effects[i]->Name() == name)
+            return i;
+      }
+      std::string names;
+      for (auto* effect : effects)
+         names += (names.empty() ? "" : ", ") + std::string(effect->Name());
+      throw py::key_error("no effect '" + name + "' in " + chain.Path() + (names.empty() ? " (it has no effects)" : " (its effects: " + names + ")"));
+   }
+
+   py::dict GetEffectInfo(EffectChain& chain, int index)
+   {
+      IAudioEffect* effect = chain.GetEffects()[index];
+      py::dict info;
+      info["index"] = index;
+      info["name"] = std::string(effect->Name());
+      info["type"] = effect->GetType();
+      info["mix"] = chain.GetDryWet(index);
+      return info;
+   }
+}
+
+PYBIND11_EMBEDDED_MODULE(effectchain, m)
+{
+   m.def("get", [](std::string path)
+   {
+      ScriptModule::sMostRecentLineExecutedModule->SetContext();
+      auto* ret = dynamic_cast<EffectChain*>(TheSynth->FindModule(path));
+      ScriptModule::sMostRecentLineExecutedModule->OnModuleReferenceBound(ret);
+      ScriptModule::sMostRecentLineExecutedModule->ClearContext();
+      return ret;
+   }, py::return_value_policy::reference);
+   m.def("get_effect_types", []()
+   {
+      return TheSynth->GetEffectFactory()->GetSpawnableEffects();
+   });
+   ///the effect types an effect chain can hold, as add_effect takes them
+   py::class_<EffectChain, IDrawableModule>(m, "effectchain", py::multiple_inheritance())
+      .def("get_effects", [](EffectChain& chain)
+      {
+         py::list ret;
+         for (int i = 0; i < (int)chain.GetEffects().size(); ++i)
+            ret.append(GetEffectInfo(chain, i));
+         return ret;
+      })
+      ///[{index, name, type, mix}] in processing order. an effect's controls are at "<chain>~<name>~<control>", its dry/wet at "<chain>~mix<index>"
+      .def("add_effect", [](EffectChain& chain, std::string type, std::string name)
+      {
+         auto types = TheSynth->GetEffectFactory()->GetSpawnableEffects();
+         if (std::find(types.begin(), types.end(), type) == types.end())
+            throw py::value_error("no effect type '" + type + "'; see effectchain.get_effect_types()");
+         size_t count = chain.GetEffects().size();
+         if (count >= MAX_EFFECTS_IN_CHAIN)
+            throw py::value_error("an effect chain holds at most " + ofToString(MAX_EFFECTS_IN_CHAIN) + " effects");
+         chain.AddEffect(type, name.empty() ? type : name, K(onTheFly));
+         if (chain.GetEffects().size() != count + 1)
+            throw std::runtime_error("couldn't add a " + type);
+         return GetEffectInfo(chain, (int)count);
+      }, "type"_a, "name"_a = "")
+      ///adds an effect at the end of the chain, like the spawn button. name defaults to the type, made unique ("delay2"). returns the new effect as in get_effects()
+      ///example: effectchain.get("effectchain").add_effect("delay")
+      .def("remove_effect", [](EffectChain& chain, std::string name)
+      {
+         chain.DeleteEffect(FindEffectIndex(chain, name));
+      })
+      ///removes an effect by name; the ones after it move up, and their mix<n> controls follow them
+      .def("move_effect", [](EffectChain& chain, std::string name, int index)
+      {
+         int from = FindEffectIndex(chain, name);
+         int count = (int)chain.GetEffects().size();
+         if (index < 0 || index >= count)
+            throw py::index_error("index goes from 0 to " + ofToString(count - 1));
+         while (from != index)
+         {
+            int direction = index > from ? 1 : -1;
+            chain.MoveEffect(from, direction);
+            from += direction;
+         }
+         return GetEffectInfo(chain, index);
+      }, "name"_a, "index"_a);
+      ///moves an effect to an index in the processing order (0 = first), keeping its mix. returns it as in get_effects()
 }
 
 PYBIND11_EMBEDDED_MODULE(sampleplayer, m)
