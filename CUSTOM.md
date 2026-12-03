@@ -112,6 +112,17 @@ Many modules keep their pattern in a grid: the chorder's chord shape, the note s
 - **`set_grid(path, cells)`** writes the whole grid in the same layout and returns it.
 - What a row and a cell mean depends on the module. In a note sequencer's `notegrid`, row 0 is the lowest pitch (drawn at the bottom) and the cell is the note's length. In most other grids, row 0 is the top row.
 
+### Scripts can add, remove and reorder the effects of an effect chain
+**Module:** `effectchain`
+
+Before, a script could only add an effect by choosing it in the chain's menu and pressing its spawn button, which only appears once the window has redrawn. Removing and reordering didn't work at all: every effect's `<`, `>` and `x` buttons have the same names, so a script always reached the first effect's.
+
+- **`effectchain.get(name).get_effects()`** lists the effects in the order the audio goes through them: their index, name, type and dry/wet mix. An effect's controls are `<chain>~<effect name>~<control>`, its dry/wet is `<chain>~mix<index>`.
+- **`add_effect(type)`** adds an effect at the end, like the spawn button, without waiting for a redraw. It returns the new effect. A second effect of the same type is named `delay2`, and so on. **`effectchain.get_effect_types()`** lists the types.
+- **`remove_effect(name)`** removes an effect. The ones after it move up, and their `mix` controls with them.
+- **`move_effect(name, index)`** moves an effect to a place in the order (0 is first). It keeps its settings and its mix.
+- Removing an effect while the Push 2 shows it no longer leaves the Push 2 on the removed effect.
+
 ### Fixed crashes when scripts used plugin, sampler and drum modules
 Once a script had used the Python functions for plugin modules (`vstplugin`), `sampleplayer`, `midicontroller`, `drumplayer` or `beats`, the general module functions on those modules could read the wrong data and crash Bespoke, for example right after creating a plugin. They now work correctly.
 
