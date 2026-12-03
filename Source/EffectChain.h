@@ -54,6 +54,10 @@ public:
    void Poll() override;
    void AddEffect(std::string type, std::string desiredName, bool onTheFly);
    void SetWideCount(int count) { mNumFXWide = count; }
+   const std::vector<IAudioEffect*>& GetEffects() const { return mEffects; }
+   float GetDryWet(int index) const { return mDryWetLevels[index]; }
+   void DeleteEffect(int index);
+   void MoveEffect(int index, int direction);
 
    //IAudioSource
    void Process(double time) override;
@@ -85,8 +89,6 @@ private:
 
    int GetRowHeight(int row) const;
    int NumRows() const;
-   void DeleteEffect(int index);
-   void MoveEffect(int index, int direction);
    void UpdateReshuffledDryWetSliders();
    ofVec2f GetEffectPos(int index) const;
 
