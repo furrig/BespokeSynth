@@ -70,9 +70,9 @@ step "Installing $DEST"
 STAGE="$(mktemp -d)/$APP_NAME.app"
 ditto "$BUILT" "$STAGE"
 
-# BESPOKE_PORTABLE relinks the bundled python executables without re-signing them, so on
-# Apple Silicon they get killed at launch, and its ensurepip/pip install jedi steps fail
-# silently. Re-sign them, then install jedi (script autocomplete) ourselves.
+# Give the framework back the official app's install id; that breaks its signature, so
+# re-sign the python binaries. BESPOKE_PORTABLE's own pip install of jedi fails here (no ssl,
+# see below), so install jedi (script autocomplete) ourselves.
 STAGE_PY="$STAGE/Contents/Frameworks/Python.framework/Versions/3.10"
 install_name_tool -id /Library/Frameworks/Python.framework/Versions/3.10/Python "$STAGE_PY/Python" 2>/dev/null # same id as the official app
 for b in "$STAGE_PY/Python" "$STAGE_PY/bin/python3.10" "$STAGE_PY/Resources/Python.app/Contents/MacOS/Python"; do
@@ -90,6 +90,10 @@ fi
 "$STAGE_PY/bin/python3.10" -m pip install --disable-pip-version-check --no-warn-script-location \
    --no-index --find-links "$WHEELS" jedi==0.20.0
 "$STAGE_PY/bin/python3.10" -c "import jedi, sys; assert jedi.__file__.startswith(sys.prefix), jedi.__file__; print('jedi', jedi.__version__, 'bundled ok')"
+# like upstream's bundle-python.cmake (which only strips the jedi its own pip installs): drop the type stubs
+# jedi ships for third party packages we don't have (~5000 files), keep the stdlib ones autocomplete uses
+JEDI_TP="$STAGE_PY/lib/python3.10/site-packages/jedi/third_party"
+rm -rf "$JEDI_TP/typeshed/stubs" "$JEDI_TP/django-stubs"
 
 PLIST="$STAGE/Contents/Info.plist"
 /usr/libexec/PlistBuddy -c "Set :CFBundleName $APP_NAME" "$PLIST"
