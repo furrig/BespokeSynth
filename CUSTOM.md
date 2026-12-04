@@ -1,6 +1,6 @@
 # What's new in this build (main-custom)
 
-This build is Bespoke Synth from the official `main` branch, up to commit `8adb10ca` "refactor scattered tooltip setups across modules to unify into a single system (#2187)" from November 30, 2026. It adds the fixes and small improvements below.
+This build is Bespoke Synth from the official `main` branch, up to commit `9f899d1f` "add precompiled headers file to speed up bespoke compile across all platforms (#2199)" from December 4, 2026. It adds the fixes and small improvements below.
 
 The circle sequencer snapshot fix that used to be listed here is now part of the official build (#2128).
 
