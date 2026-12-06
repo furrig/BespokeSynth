@@ -51,13 +51,13 @@ if [ ! -x "$PY_FW/bin/python3.10" ]; then
 fi
 
 # --- 2. configure + build --------------------------------------------------------------
-if [ ! -f "$BUILD_DIR/CMakeCache.txt" ]; then
-   step "Configuring ignore/build-app"
-   cmake -B "$BUILD_DIR" -S "$REPO" -G "Unix Makefiles" -DCMAKE_BUILD_TYPE=Release \
-      -DBESPOKE_PORTABLE=ON \
-      -DBESPOKE_PYTHON_ROOT="$PY_FW" \
-      -DPython_EXECUTABLE="$PY_FW/bin/python3.10"
-fi
+# configure on every run, not only the first: the commit and build date the app shows
+# (Source/cmake/versiontools.cmake) are only recorded when cmake configures
+step "Configuring ignore/build-app"
+cmake -B "$BUILD_DIR" -S "$REPO" -G "Unix Makefiles" -DCMAKE_BUILD_TYPE=Release \
+   -DBESPOKE_PORTABLE=ON \
+   -DBESPOKE_PYTHON_ROOT="$PY_FW" \
+   -DPython_EXECUTABLE="$PY_FW/bin/python3.10"
 
 step "Building with -j$JOBS"
 cmake --build "$BUILD_DIR" --config Release -j"$JOBS"
