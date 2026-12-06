@@ -323,6 +323,23 @@ namespace
          candidates += "\n" + desc.name.toStdString() + " (" + desc.pluginFormatName.toStdString() + "): " + desc.createIdentifierString().toStdString();
       throw py::value_error("'" + query + "' matches several plugins, pass one of these identifiers:" + candidates);
    }
+
+   //same labels as the spawn menu's categories (HelpDisplay.cpp)
+   std::string CategoryLabel(ModuleCategory category)
+   {
+      switch (category)
+      {
+         case kModuleCategory_Note: return "note effects";
+         case kModuleCategory_Synth: return "synths";
+         case kModuleCategory_Audio: return "audio effects";
+         case kModuleCategory_Instrument: return "instruments";
+         case kModuleCategory_Processor: return "effect chain";
+         case kModuleCategory_Modulator: return "modulators";
+         case kModuleCategory_Pulse: return "pulse";
+         case kModuleCategory_Other: return "other";
+         default: return "unknown";
+      }
+   }
 }
 
 PYBIND11_EMBEDDED_MODULE(bespoke, m) {
@@ -467,6 +484,33 @@ PYBIND11_EMBEDDED_MODULE(bespoke, m) {
       return ret;
    });
    ///prefab files (.pfb) in the prefabs folder, as offered by the spawn menu
+   m.def("get_module_types", []()
+   {
+      py::list ret;
+      for (auto category : { kModuleCategory_Note, kModuleCategory_Synth, kModuleCategory_Audio, kModuleCategory_Instrument,
+                             kModuleCategory_Processor, kModuleCategory_Modulator, kModuleCategory_Pulse, kModuleCategory_Other })
+      {
+         for (const auto& spawnable : TheSynth->GetModuleFactory()->GetSpawnableModules(category))
+         {
+            if (spawnable.mSpawnMethod != ModuleFactory::SpawnMethod::Module)
+               continue; //the audio category also lists the effects an effect chain holds
+            ModuleFactory::ModuleInfo info = TheSynth->GetModuleFactory()->GetModuleInfo(spawnable.mLabel);
+            ret.append(py::dict("type"_a = spawnable.mLabel,
+                                "category"_a = CategoryLabel(category),
+                                "experimental"_a = info.mIsExperimental,
+                                "accepts_audio"_a = info.mCanReceiveAudio,
+                                "accepts_notes"_a = info.mCanReceiveNotes,
+                                "accepts_pulses"_a = info.mCanReceivePulses));
+         }
+      }
+      return ret;
+   });
+   ///module types the spawn menu offers: list of {type, category, experimental, accepts_audio, accepts_notes, accepts_pulses}. effect chain effects are in effectchain.get_effect_types()
+   m.def("get_tooltips_file", []()
+   {
+      return ofToResourcePath(UserPrefs.tooltips.Get());
+   });
+   ///path of the tooltips file Bespoke uses, as chosen in the settings: "module~description" lines, each followed by its "~control~description" lines
    m.def("location_recall", [](char location)
    {
       TheSynth->GetLocationZoomer()->MoveToLocation(location);
