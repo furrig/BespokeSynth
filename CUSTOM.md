@@ -54,6 +54,12 @@ New Python functions tell a script what it's working with:
 - **`module.get(name).get_control_info("volume")`** describes a control: what kind it is (slider, checkbox, dropdown, button, text, grid), its current value, its range and the text Bespoke shows for it. For a dropdown or radio button it lists every option with the value it sets. A radio button that can have several options on at once (a `noterouter` or `pulserouter` with radiobuttonmode off) is marked `multiselect`: its value is a bitmask, and `set(n)` toggles option `n`. Before, a script only got a number and had to guess the rest.
 - **`bespoke.get_controls(name, include_hidden=True)`** also lists controls that exist but aren't on screen right now, such as an oscillator's envelope sliders when the envelope view is closed. Without `include_hidden`, it works as before.
 
+### Scripts can list the modules they can create
+Before, a script had to know a module's type name in advance to create it.
+
+- **`bespoke.get_module_types()`** lists every module type the spawn menu offers: its type (`oscillator`, `notesequencer`, …), its category as the menu shows it (`synths`, `audio effects`, …), whether it's experimental, and whether it accepts audio, notes or pulses. The effects that only go inside an `effectchain` aren't in it: `effectchain.get_effect_types()` lists those.
+- **`bespoke.get_tooltips_file()`** gives the path of the tooltips file chosen in the settings. It has a line for each module (`module~description`), followed by a line for each of its controls (`~control~description`), so a script can find out what a module or control does.
+
 ### Scripts can load plugins
 Before, a script could only create an empty plugin module; picking the plugin had to be done by hand from the menu.
 
@@ -215,4 +221,5 @@ scripts/install_custom_mac.sh
 - If BespokeSynth Custom is running, the script stops without changing the installed app. Quit the app and run the script again.
 - The build uses 10 parallel jobs. On a machine with less memory or fewer cores, use fewer jobs, for example `JOBS=4 scripts/install_custom_mac.sh`.
 - Your settings, layouts and saved patches are shared with the official app: both use the `Documents/BespokeSynth` folder.
+- Like the official app, the installed app leaves out the type hints that script autocomplete (jedi) ships for third-party Python packages Bespoke doesn't include, about 5000 files. Autocomplete for Python's own modules works as before.
 - To uninstall, delete `/Applications/BespokeSynth Custom.app`. The build files are in `ignore/` inside the repository, and you can delete them too.
