@@ -2,10 +2,6 @@
 
 This build is Bespoke Synth from the official `main` branch, up to commit `0f9d5217` "fix the `vinylcontrol` module, which got broken a few years ago. get rid of smoothing, support non-timecode carrier signal, explain error states better. (#2203)" from December 7, 2026. It adds the fixes and small improvements below.
 
-The circle sequencer snapshot fix that used to be listed here is now part of the official build (#2128).
-
-The bass line sequencer step control fixes and tooltips that used to be listed here are now part of the official build (#2188, #2190). A guide to editing that module with the mouse and keyboard (velocities, ties, `edit step`) is in [basslinesequencer.md](basslinesequencer.md).
-
 ---
 
 ## Sequencing & sync
@@ -163,6 +159,15 @@ Some VST3 plugins made with a different version of the same audio framework Besp
 
 ### Fixed a hang when quitting
 Since the "all input" MIDI option was added upstream, quitting Bespoke could freeze it. The app never closed and used 100% CPU until you force-quit it. Bespoke now quits normally.
+
+---
+
+## Now in the official build
+
+These fixes used to be listed here. They are now part of the official build.
+
+- **Circle sequencer** (`circlesequencer`): snapshots include the ring steps (#2128).
+- **Bass line sequencer** (`basslinesequencer`): the step controls show the notes that play, and the controls have tooltips (#2188, #2190). A guide to editing this module with the mouse and keyboard (velocities, ties, `edit step`) is still in [basslinesequencer.md](basslinesequencer.md).
 
 ---
 
