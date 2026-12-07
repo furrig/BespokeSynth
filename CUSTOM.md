@@ -1,8 +1,10 @@
 # What's new in this build (main-custom)
 
-This build is Bespoke Synth from the official `main` branch, up to commit `9f899d1f` "add precompiled headers file to speed up bespoke compile across all platforms (#2199)" from December 4, 2026. It adds the fixes and small improvements below.
+This build is Bespoke Synth from the official `main` branch, up to commit `0f9d5217` "fix the `vinylcontrol` module, which got broken a few years ago. get rid of smoothing, support non-timecode carrier signal, explain error states better. (#2203)" from December 7, 2026. It adds the fixes and small improvements below.
 
 The circle sequencer snapshot fix that used to be listed here is now part of the official build (#2128).
+
+The bass line sequencer step control fixes and tooltips that used to be listed here are now part of the official build (#2188, #2190). A guide to editing that module with the mouse and keyboard (velocities, ties, `edit step`) is in [basslinesequencer.md](basslinesequencer.md).
 
 ---
 
@@ -15,18 +17,6 @@ Two fixes for sending tempo to drum machines, hardware sequencers or other apps:
 
 - **Correct tempo in every time signature.** MIDI clock is always 24 pulses per quarter note. Before, in time signatures like 6/8 or 7/8, the clock ran at the wrong speed. It now matches Bespoke's tempo in any time signature. The multiplier setting (½×, 2×, …) still works as before.
 - **Devices start exactly on the downbeat.** When you start the clock, the "start" message is now sent just before the first pulse of the bar. External devices start on beat 1 instead of one pulse late.
-
-### Bass line sequencer step controls show the right notes
-**Module:** `basslinesequencer`
-
-The note dropdowns, velocity squares and tie checkboxes under the piano roll could disagree with what the sequencer plays:
-
-- **After opening a patch,** the note dropdowns showed names for the wrong octave, for example G#0 for a step that plays A0. They now show the notes that play.
-- **Dragging a note** up or down in the piano roll now updates its dropdown. **Quick-clicking a note to erase it** now empties its velocity square.
-- **The `edit step` controls** (the extra velocity square, `tone_edit` and `tie_edit`) stay on the chosen step. Before, clicking in the piano roll, the arrow keys, `clear`, `<` / `>` and `randomize` filled them with another step's values, and touching one of them then copied those values onto the chosen step.
-- Fixed a possible crash with a 128-step pattern on its last edit page.
-
-A guide to editing this module with the mouse and keyboard (velocities, ties, `edit step`) is in [basslinesequencer.md](basslinesequencer.md).
 
 ---
 
@@ -146,11 +136,6 @@ Once a script had used the Python functions for plugin modules (`vstplugin`), `s
 ---
 
 ## Interface
-
-### Bass line sequencer has tooltips
-**Module:** `basslinesequencer`
-
-With tooltips on (F1), the controls now have tooltips, and hovering the module's title bar lists the mouse and keyboard actions of the piano roll and of the velocity squares under it. Before, they all said "no tooltip found".
 
 ### Prefab title bars show their own name
 **Module:** `prefab`
