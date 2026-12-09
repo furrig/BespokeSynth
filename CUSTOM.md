@@ -1,6 +1,6 @@
 # What's new in this build (main-custom)
 
-This build is Bespoke Synth from the official `main` branch, up to commit `0f9d5217` "fix the `vinylcontrol` module, which got broken a few years ago. get rid of smoothing, support non-timecode carrier signal, explain error states better. (#2203)" from December 7, 2026. It adds the fixes and small improvements below.
+This build is Bespoke Synth from the official `main` branch, up to commit `afd68c7f` "retry on build machine when mac packaging fails (#2207)" from December 9, 2026. It adds the fixes and small improvements below.
 
 ---
 
