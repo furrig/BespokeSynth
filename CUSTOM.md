@@ -1,6 +1,6 @@
 # What's new in this build (main-custom)
 
-This build is Bespoke Synth from the official `main` branch, up to commit `afd68c7f` "retry on build machine when mac packaging fails (#2207)" from December 9, 2026. It adds the fixes and small improvements below.
+This build is Bespoke Synth from the official `main` branch, up to commit `4c1722c2` "add more python api to fill some gaps (#2218)" from December 14, 2026. It adds the fixes and small improvements below.
 
 ---
 
@@ -34,11 +34,10 @@ Before, if a script was loaded from a file with **hotload** turned on, reopening
 The patch now remembers the script file, so hotload keeps working after you reopen it. The script dropdown also still points to the right file when you've added or removed files in your scripts folder since saving.
 
 ### Scripts can find out more about modules and controls
-New Python functions tell a script what it's working with:
+The official build now has `get_type()`, `get_control_info()` and `get_controls(..., include_hidden=True)` (see "Now in the official build" below). This build adds:
 
-- **`module.get(name).get_type()`** returns a module's type (`oscillator`, `notesequencer`, …), even after the module was renamed. **`get_category()`** returns the category shown in the spawn menu (`synths`, `audio effects`, …).
-- **`module.get(name).get_control_info("volume")`** describes a control: what kind it is (slider, checkbox, dropdown, button, text, grid), its current value, its range and the text Bespoke shows for it. For a dropdown or radio button it lists every option with the value it sets. A radio button that can have several options on at once (a `noterouter` or `pulserouter` with radiobuttonmode off) is marked `multiselect`: its value is a bitmask, and `set(n)` toggles option `n`. Before, a script only got a number and had to guess the rest.
-- **`bespoke.get_controls(name, include_hidden=True)`** also lists controls that exist but aren't on screen right now, such as an oscillator's envelope sliders when the envelope view is closed. Without `include_hidden`, it works as before.
+- **`module.get(name).get_category()`** returns the category shown in the spawn menu (`synths`, `audio effects`, …).
+- **`get_control_info()`** also gives a grid's size (`cols`, `rows`), and marks a radio button that can have several options on at once (a `noterouter` or `pulserouter` with radiobuttonmode off) as `multiselect`: its value is a bitmask, and `set(n)` toggles option `n`.
 
 ### Scripts can list the modules they can create
 Before, a script had to know a module's type name in advance to create it.
@@ -103,8 +102,8 @@ Before, dots could only be drawn with the mouse.
 ### Scripts can read and write any module's grid
 Many modules keep their pattern in a grid: the chorder's chord shape, the note sequencer, step sequencers, pulse sequences, the control sequencer and others. Before, a script could only reach a grid through `set`, which writes a single cell that the script can't choose.
 
-- **`module.get(name).get_grids()`** lists the module's grids, with their size. `bespoke.get_controls` doesn't list grids.
-- **`get_grid(path)`** gives the size of the grid (`cols`, `rows`) and every cell, from 0 to 1, as `cells[row][col]`. `path` is the grid's control name, usually `uigrid` (`notegrid` and `velocitygrid` in a note sequencer). `get_control_info` reports these controls as kind `grid`.
+- **`module.get(name).get_grids()`** lists the module's grids, with their size and whether they're on screen (`showing`).
+- **`get_grid(path)`** gives the size of the grid (`cols`, `rows`) and every cell, from 0 to 1, as `cells[row][col]`. `path` is the grid's control name, usually `uigrid` (`notegrid` and `velocitygrid` in a note sequencer). `get_control_info` reports these controls as type `grid`.
 - **`set_grid_cell(path, col, row, value)`** sets one cell, as a click would: the module updates from it. It returns the cell's value afterwards, which the module may have changed. For example, a control sequencer snaps it to its steps.
 - **`set_grid(path, cells)`** writes the whole grid in the same layout and returns it.
 - What a row and a cell mean depends on the module. In a note sequencer's `notegrid`, row 0 is the lowest pitch (drawn at the bottom) and the cell is the note's length. In most other grids, row 0 is the top row.
@@ -168,6 +167,7 @@ These fixes used to be listed here. They are now part of the official build.
 
 - **Circle sequencer** (`circlesequencer`): snapshots include the ring steps (#2128).
 - **Bass line sequencer** (`basslinesequencer`): the step controls show the notes that play, and the controls have tooltips (#2188, #2190). A guide to editing this module with the mouse and keyboard (velocities, ties, `edit step`) is still in [basslinesequencer.md](basslinesequencer.md).
+- **Scripts** (`script`): `module.get(name).get_type()` returns a module's type, `get_control_info(path)` describes a control (type, value, range, displayed text, the options of a dropdown or radio button), and `bespoke.get_controls(name, include_hidden=True)` also lists the controls that aren't on screen. The official `get_control_info` has a different format from the one this build used to have (`type`, `options` and `visible` instead of `kind`, `labels` and `showing`), and it raises `KeyError` for a control that doesn't exist instead of returning `None` (#2218).
 
 ---
 
