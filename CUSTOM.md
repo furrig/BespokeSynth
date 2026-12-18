@@ -1,6 +1,6 @@
 # What's new in this build (main-custom)
 
-This build is Bespoke Synth from the official `main` branch, up to commit `4c1722c2` "add more python api to fill some gaps (#2218)" from December 14, 2026. It adds the fixes and small improvements below.
+This build is Bespoke Synth from the official `main` branch, up to commit `e4eb6623` "small ui and housekeeping fixes (#2222)" from December 18, 2026. It adds the fixes and small improvements below.
 
 ---
 
