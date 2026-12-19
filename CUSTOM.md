@@ -1,6 +1,6 @@
 # What's new in this build (main-custom)
 
-This build is Bespoke Synth from the official `main` branch, up to commit `e4eb6623` "small ui and housekeeping fixes (#2222)" from December 18, 2026. It adds the fixes and small improvements below.
+This build is Bespoke Synth from the official `main` branch, up to commit `6b4ce0d7` "graphical rendering optimizations to nanovg to support the specifics of bespoke's rendering needs (#2229)" from December 19, 2026. It adds the fixes and small improvements below.
 
 ---
 
