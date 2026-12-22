@@ -1,6 +1,6 @@
 # What's new in this build (main-custom)
 
-This build is Bespoke Synth from the official `main` branch, up to commit `9baac904` "add a navigation joystick to touch input mode for panning/zooming (#2232)" from December 19, 2026. It adds the fixes and small improvements below.
+This build is Bespoke Synth from the official `main` branch, up to commit `f912d058` "adjust `gridkeyboarddisplay` to instead be `notedisplayfeedback`, and make it work with `keyboarddisplay` as well (#2237)" from December 21, 2026. It adds the fixes and small improvements below.
 
 ---
 
