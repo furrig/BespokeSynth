@@ -149,6 +149,9 @@ Hover over a control or a module and press **Cmd-Shift-C** to copy its path to t
 
 **Cmd-C** over a control still copies its value, as before. In the script editor, **Cmd-Shift-V** still types the hovered path straight into the code.
 
+### Snapshots keep working after you rename a module
+A `snapshots` module stopped recalling the settings of any module you renamed: the cable was still there, but the stored snapshots kept looking for the old name. Snapshots now follow the new name, including when you rename or disband the prefab that contains the module. Snapshots that were already broken by a rename in an older patch aren't repaired: give the module its old name back, recall any snapshot, then rename it again.
+
 ---
 
 ## Stability (macOS)
