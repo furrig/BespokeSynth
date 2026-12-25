@@ -14,6 +14,14 @@ Two fixes for sending tempo to drum machines, hardware sequencers or other apps:
 - **Correct tempo in every time signature.** MIDI clock is always 24 pulses per quarter note. Before, in time signatures like 6/8 or 7/8, the clock ran at the wrong speed. It now matches Bespoke's tempo in any time signature. The multiplier setting (½×, 2×, …) still works as before.
 - **Devices start exactly on the downbeat.** When you start the clock, the "start" message is now sent just before the first pulse of the bar. External devices start on beat 1 instead of one pulse late.
 
+### Circle sequencer rings stay rotated
+**Module:** `circlesequencer`
+
+When you turned a ring with its `<` and `>` buttons, the rotation was lost when you reopened the patch, so the rhythm changed. Snapshots didn't store it either. Both now keep it.
+
+- Patches and snapshots made before this fix still work. An old snapshot doesn't know the rotation, so recalling it leaves the ring turned as it is: store it again to include the rotation.
+- If you open a patch saved with this build in the official build, its circle sequencers come up without their steps. The patch file itself is fine, as long as you don't save over it there.
+
 ---
 
 ## Scripting (`script` module)
