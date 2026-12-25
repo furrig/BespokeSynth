@@ -49,6 +49,12 @@ public:
    void MouseMoved(float x, float y);
    void CreateUIControls();
    void OnTransportAdvanced(float amount);
+   int GetLength() const { return mLength; }
+   //steps are counted as displayed: 0 is the top of the circle, whatever the rotation
+   float GetStep(int step) { return mSteps[GetStepAngle(step)]; }
+   void SetStep(int step, float velocity) { mSteps[GetStepAngle(step)] = velocity; }
+   int GetRotation() const { return -mAngle; } //in steps, positive is clockwise, like the ">" button
+   void SetRotation(int steps) { mAngle = -steps; }
    void SaveState(FileStreamOut& out);
    void LoadState(FileStreamIn& in);
 
@@ -87,6 +93,9 @@ public:
    void Init() override;
 
    void SetEnabled(bool on) override { mEnabled = on; }
+
+   int GetNumRings() const { return (int)mCircleSequencerRings.size(); }
+   CircleSequencerRing* GetRing(int index) { return mCircleSequencerRings[index]; }
 
    //IAudioPoller
    void OnTransportAdvanced(float amount) override;
