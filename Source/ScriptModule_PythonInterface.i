@@ -42,6 +42,7 @@
 #include "VSTPlugin.h"
 #include "Snapshots.h"
 #include "BassLineSequencer.h"
+#include "CircleSequencer.h"
 #include "DotSequencer.h"
 #include "EffectChain.h"
 #include "EffectFactory.h"
@@ -868,6 +869,63 @@ PYBIND11_EMBEDDED_MODULE(basslinesequencer, m)
         {
            seq.SetStep(step, tone, velocity, tie);
         });
+}
+
+namespace
+{
+   CircleSequencerRing* FindCircleSequencerRing(CircleSequencer& seq, int ring)
+   {
+      if (ring < 0 || ring >= seq.GetNumRings())
+         throw py::index_error("no ring " + ofToString(ring) + " (there are " + ofToString(seq.GetNumRings()) + ", counted from 0)");
+      return seq.GetRing(ring);
+   }
+}
+
+PYBIND11_EMBEDDED_MODULE(circlesequencer, m)
+{
+   m.def("get", [](std::string path)
+   {
+      ScriptModule::sMostRecentLineExecutedModule->SetContext();
+      auto* ret = dynamic_cast<CircleSequencer*>(TheSynth->FindModule(path));
+      ScriptModule::sMostRecentLineExecutedModule->OnModuleReferenceBound(ret);
+      ScriptModule::sMostRecentLineExecutedModule->ClearContext();
+      return ret;
+   }, py::return_value_policy::reference);
+   ///example: c = circlesequencer.get("circlesequencer")
+   py::class_<CircleSequencer, IDrawableModule>(m, "circlesequencer")
+      .def("get_num_rings", [](CircleSequencer& seq)
+      {
+         return seq.GetNumRings();
+      })
+      .def("get_steps", [](CircleSequencer& seq, int ring)
+      {
+         CircleSequencerRing* target = FindCircleSequencerRing(seq, ring);
+         py::list steps;
+         for (int i = 0; i < target->GetLength(); ++i)
+            steps.append(target->GetStep(i));
+         return steps;
+      })
+      ///the velocity (0..1, 0 = silent) of each step of a ring, clockwise from the top of the circle. ring 0 is the outer one
+      .def("set_step", [](CircleSequencer& seq, int ring, int step, float velocity)
+      {
+         CircleSequencerRing* target = FindCircleSequencerRing(seq, ring);
+         if (step < 0 || step >= target->GetLength())
+            throw py::index_error("no step " + ofToString(step) + " (ring " + ofToString(ring) + " has " + ofToString(target->GetLength()) + ", counted from 0)");
+         if (!(velocity >= 0 && velocity <= 1))
+            throw py::value_error("velocity goes from 0 to 1 (0 silences the step)");
+         target->SetStep(step, velocity);
+      }, "ring"_a, "step"_a, "velocity"_a = .5f)
+      ///example: c.set_step(0, 2, .8)
+      .def("get_rotation", [](CircleSequencer& seq, int ring)
+      {
+         return FindCircleSequencerRing(seq, ring)->GetRotation();
+      })
+      ///how many steps a ring was rotated with its < and > buttons, positive is clockwise
+      .def("set_rotation", [](CircleSequencer& seq, int ring, int steps)
+      {
+         FindCircleSequencerRing(seq, ring)->SetRotation(steps);
+      });
+      ///example: c.set_rotation(1, c.get_rotation(1) + 1)
 }
 
 PYBIND11_EMBEDDED_MODULE(grid, m)

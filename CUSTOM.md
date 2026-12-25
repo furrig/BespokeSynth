@@ -107,6 +107,15 @@ Before, dots could only be drawn with the mouse.
 - **`set_dot(col, row, velocity, length)`** places or changes a dot. A velocity of 0 removes it. **`clear()`** removes every dot.
 - **`get_cols()`** and **`get_rows()`** give the size of the grid, and **`get_row_pitch(row)`** the pitch a row plays.
 
+### Scripts can read and write a circle sequencer's steps
+**Module:** `circlesequencer`
+
+Before, a script could set a ring's length, note and offset, but its steps could only be set with the mouse.
+
+- **`circlesequencer.get(name).get_steps(ring)`** lists the velocity (0 to 1, 0 is silent) of each step of a ring, clockwise from the top of the circle. Ring 0 is the outer one.
+- **`set_step(ring, step, velocity)`** changes one step.
+- **`get_rotation(ring)`** and **`set_rotation(ring, steps)`** read and set how many steps the ring is turned, as the `<` and `>` buttons do.
+
 ### Scripts can read and write any module's grid
 Many modules keep their pattern in a grid: the chorder's chord shape, the note sequencer, step sequencers, pulse sequences, the control sequencer and others. Before, a script could only reach a grid through `set`, which writes a single cell that the script can't choose.
 

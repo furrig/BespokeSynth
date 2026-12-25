@@ -137,6 +137,23 @@ import basslinesequencer
       b.set_step(step, tone, velocity, tie)
 
 
+import circlesequencer
+   static:
+      circlesequencer.get(path)
+         example: c = circlesequencer.get("circlesequencer")
+   instance:
+      c.get_num_rings()
+      c.get_steps(ring)
+         description: the velocity (0..1, 0 = silent) of each step of a ring, clockwise from the top of the circle. ring 0 is the outer one
+      c.set_step(ring, step, velocity)
+         optional: velocity = .5
+         example: c.set_step(0, 2, .8)
+      c.get_rotation(ring)
+         description: how many steps a ring was rotated with its < and > buttons, positive is clockwise
+      c.set_rotation(ring, steps)
+         example: c.set_rotation(1, c.get_rotation(1) + 1)
+
+
 import grid
    static:
       grid.get(path)
